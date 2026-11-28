@@ -1,0 +1,114 @@
+# This is a TOML document
+title = "TOML Example"
+
+[owner]
+name = "Tom Preston-Werner"
+dob = 1979-05-27T07:32:00Z   # first class dates
+
+[database]
+enabled = true
+ports = [ 8000, 8001, 8002 ]
+data = [ ["delta", "phi"], [3.14] ]
+temp_targets = { cpu = 79.5, case = 72.0 }
+connection_max = 5000
+
+[servers]
+
+  # you can indent as you please. tabs or spaces. toml doesn't care.
+  [servers.alpha]
+  ip = "10.0.0.1"
+  role = "frontend"
+
+  [servers.beta]
+  ip = "10.0.0.2"
+  role = "backend"
+
+[clients]
+hosts = ["alpha", "beta"]
+timeout = "10s"
+
+[integers]
+answer = 42
+minus = -17
+hex1 = 0xDEADBEEF
+hex2 = 0xdead_beef
+oct1 = 0o755
+bin1 = 0b1010
+big = 1_000_000
+
+[floats]
+pi = 3.1415
+million = 1e6
+neg_exp = 5e-3
+plus_exp = +1.5e2
+inf_pos = inf
+inf_neg = -inf
+not_num = nan
+underscore = 9_224_617.445_991
+
+[strings]
+basic = "I'm a string. \"You can quote me\"."
+literal = 'C:\Users\nodejs\templates'
+unicode = "café"
+ml_basic = """
+Roses are red
+Violets are blue"""
+ml_literal = '''
+The first newline is
+trimmed.
+'''
+ml_line_end = """\
+The quick brown \
+fox jumps.\
+"""
+esc = "\e[0m"
+hex_esc = "\x41\xE9"
+
+[datetimes]
+odt1 = 1979-05-27T07:32:00Z
+odt2 = 1979-05-27T00:32:00-07:00
+odt3 = 1979-05-27T00:32:00.999999-07:00
+ldt1 = 1979-05-27T07:32:00
+ld1 = 1979-05-27
+lt1 = 07:32:00
+lt2 = 00:32:00.999999
+space_dt = 1979-05-27 07:32:00Z
+lt3 = 07:32
+odt5 = 1979-05-27 07:32Z
+odt6 = 1979-05-27 07:32-07:00
+
+# dotted keys
+[physical]
+color = "orange"
+shape = "round"
+
+[site]
+physical.color2 = "blue"
+
+[[products]]
+name = "Hammer"
+sku = 738594937
+
+[[products]]  # empty table within the array
+
+[[products]]
+name = "Nail"
+sku = 284758393
+color = "gray"
+
+[point]
+x = 1
+y = 2
+
+[nested]
+arr = [[1, 2], [3, 4]]
+deep = { a = { b = 42 } }
+
+# TOML 1.1: multi-line inline table with comments and a trailing comma
+[ml_inline]
+val = {
+  a = 1,          # first
+  b = {
+    c = 2,
+  },
+}

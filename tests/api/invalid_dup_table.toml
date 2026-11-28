@@ -1,0 +1,5 @@
+# defining the same table twice must be rejected
+[a]
+x = 1
+[a]
+y = 2

@@ -1,0 +1,5 @@
+# various syntax errors
+good = 1
+bad = 0xZZ
+also_good = 2
+bad_float = 3.

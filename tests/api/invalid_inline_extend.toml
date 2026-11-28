@@ -1,0 +1,3 @@
+# extending an inline table after the fact must be rejected
+a = { x = 1 }
+a.y = 2

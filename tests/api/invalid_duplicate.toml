@@ -1,0 +1,4 @@
+# duplicate key must be rejected
+[a]
+b = 1
+b = 2
