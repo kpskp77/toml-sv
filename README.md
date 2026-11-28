@@ -166,3 +166,8 @@ The submodule ships the TOML v1.0.0 list as well
   verbatim
 - Extremely large documents will be slow: the lexer copies substrings per
   token (fine for typical config files of a few KB)
+
+## License
+
+MIT — see [LICENSE](LICENSE). The conformance suite is a submodule of
+<https://github.com/toml-lang/toml-test> and carries its own MIT license.
