@@ -58,6 +58,13 @@ _build out tbfile:
     vcs -full64 -sverilog -timescale=1ns/1ps +incdir+../src \
         ../src/tomlsv_pkg.sv ../{{tbfile}} -o {{out}} \
         -l compile_{{out}}.log
+    # warnings are not allowed: fail the build if the compile log has any
+    if grep -qE '^(Warning|Error)-' compile_{{out}}.log; then
+        echo "compile warnings/errors are not allowed (see {{build_dir}}/compile_{{out}}.log):" >&2
+        grep -E '^(Warning|Error)-' compile_{{out}}.log >&2
+        rm -f {{out}}
+        exit 1
+    fi
 
 # ---------------------------------------------------------------------------
 # tests

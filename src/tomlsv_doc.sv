@@ -107,10 +107,12 @@ class toml_doc;
     foreach (parts[i]) begin
       if (cur == null) return null;
       if (cur.ntype == TOML_TABLE) begin
-        toml_table t = toml_table'(cur);
+        toml_table t;
+        $cast(t, cur);
         cur = t.get(parts[i]);
       end else if (cur.ntype == TOML_ARRAY && is_all_digits(parts[i])) begin
-        toml_array a = toml_array'(cur);
+        toml_array a;
+        $cast(a, cur);
         cur = a.get(to_int(parts[i]));
       end else begin
         return null;
@@ -122,7 +124,8 @@ class toml_doc;
   function string get_string(string path, string dflt = "");
     toml_node n = get(path);
     if (n != null && n.ntype == TOML_STRING) begin
-      toml_value v = toml_value'(n);
+      toml_value v;
+      $cast(v, n);
       return v.sval;
     end
     return dflt;
@@ -131,7 +134,8 @@ class toml_doc;
   function longint get_longint(string path, longint dflt = 0);
     toml_node n = get(path);
     if (n != null && n.ntype == TOML_INTEGER) begin
-      toml_value v = toml_value'(n);
+      toml_value v;
+      $cast(v, n);
       return v.ival;
     end
     return dflt;
@@ -145,7 +149,7 @@ class toml_doc;
     toml_node n = get(path);
     toml_value v;
     if (n == null) return dflt;
-    v = toml_value'(n);
+    $cast(v, n);
     if (n.ntype == TOML_FLOAT)   return v.fval;
     if (n.ntype == TOML_INTEGER) return v.ival;
     return dflt;
@@ -154,7 +158,8 @@ class toml_doc;
   function bit get_bool(string path, bit dflt = 0);
     toml_node n = get(path);
     if (n != null && n.ntype == TOML_BOOLEAN) begin
-      toml_value v = toml_value'(n);
+      toml_value v;
+      $cast(v, n);
       return v.bval;
     end
     return dflt;
@@ -163,7 +168,8 @@ class toml_doc;
   function toml_datetime get_datetime(string path);
     toml_node n = get(path);
     if (n != null && n.ntype == TOML_DATETIME) begin
-      toml_value v = toml_value'(n);
+      toml_value v;
+      $cast(v, n);
       return v.dt;
     end
     return null;
@@ -171,13 +177,21 @@ class toml_doc;
 
   function toml_array get_array(string path);
     toml_node n = get(path);
-    if (n != null && n.ntype == TOML_ARRAY) return toml_array'(n);
+    toml_array a;
+    if (n != null && n.ntype == TOML_ARRAY) begin
+      $cast(a, n);
+      return a;
+    end
     return null;
   endfunction
 
   function toml_table get_table(string path);
     toml_node n = get(path);
-    if (n != null && n.ntype == TOML_TABLE) return toml_table'(n);
+    toml_table t;
+    if (n != null && n.ntype == TOML_TABLE) begin
+      $cast(t, n);
+      return t;
+    end
     return null;
   endfunction
 
@@ -198,14 +212,16 @@ class toml_doc;
       TOML_TABLE: begin
         if (name != "") $display("%s%s = {", pad, name);
         begin
-          toml_table t = toml_table'(n);
+          toml_table t;
+          $cast(t, n);
           foreach (t.members[k])
             dump_node(t.members[k], k, name == "" ? indent : indent + 1);
         end
         if (name != "") $display("%s}", pad);
       end
       TOML_ARRAY: begin
-        toml_array a = toml_array'(n);
+        toml_array a;
+        $cast(a, n);
         $display("%s%s = [  // size %0d", pad, name, a.size());
         for (int i = 0; i < a.size(); i++)
           dump_node(a.get(i), $sformatf("[%0d]", i), indent + 1);

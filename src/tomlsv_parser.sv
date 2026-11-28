@@ -151,7 +151,7 @@ class toml_parser;
       end else begin
         toml_node n = t.get(k);
         if (n.ntype == TOML_TABLE) begin
-          t = toml_table'(n);
+          $cast(t, n);
           // dotted keys must not extend a table that was created
           // by an explicit [header]
           if (t.from_header) begin
@@ -226,11 +226,12 @@ class toml_parser;
       end else begin
         n = t.get(k);
         if (n.ntype == TOML_TABLE) begin
-          t = toml_table'(n);
+          $cast(t, n);
         end else if (n.ntype == TOML_ARRAY) begin
           // parent is an array of tables: descend into its last element
-          toml_array a = toml_array'(n);
+          toml_array a;
           toml_node last;
+          $cast(a, n);
           if (!a.is_aot || a.size() == 0) begin
             err($sformatf("invalid array of tables at key '%s'", k));
             return null;
@@ -240,7 +241,7 @@ class toml_parser;
             err($sformatf("invalid array of tables at key '%s'", k));
             return null;
           end
-          t = toml_table'(last);
+          $cast(t, last);
         end else begin
           err($sformatf("key '%s' is not a table", k));
           return null;
@@ -269,7 +270,8 @@ class toml_parser;
     end
     n = t.get(k);
     if (n.ntype == TOML_TABLE) begin
-      toml_table nt = toml_table'(n);
+      toml_table nt;
+      $cast(nt, n);
       if (nt.defined) begin
         err($sformatf("table '%s' is already defined", k));
         return current;
@@ -301,7 +303,7 @@ class toml_parser;
     end else begin
       n = t.get(k);
       if (n.ntype == TOML_ARRAY) begin
-        a = toml_array'(n);
+        $cast(a, n);
         if (!a.is_aot) begin
           err($sformatf("cannot redefine '%s' as an array of tables", k));
           return current;
