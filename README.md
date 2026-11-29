@@ -63,6 +63,61 @@ doc.dump();  // pretty-print the whole DOM
 Accessors never fail: on a missing key / type mismatch they return the given
 default. `doc.get(path)` returns the raw `toml_node` (null if absent).
 
+### Reading from a subtree
+
+`get_table()` / `get_array()` hand back the live node, so a subtree can be
+taken once and navigated from there instead of repeating root-relative path
+strings. `toml_table::get(key)` takes a **single** key (no dots) and
+`toml_array::get(idx)` a single index; both return `toml_node`, so `$cast` to
+the concrete class to read its fields. Example against
+`tests/api/example.toml`:
+
+```systemverilog
+// take the nodes once, then navigate from them
+// (SV requires all declarations before the first statement in a block)
+toml_table db       = doc.get_table("database");   // null if absent
+toml_array products = doc.get_array("products");
+toml_node  n;
+toml_value v;
+toml_array ports;
+toml_table p0;
+
+if (db != null) begin
+  // scalar: check ntype, then cast to toml_value
+  n = db.get("connection_max");
+  if (n != null && n.ntype == TOML_INTEGER) begin
+    $cast(v, n);
+    $display("connection_max = %0d", v.ival);
+  end
+
+  // array: cast, then index via get() or items[]
+  n = db.get("ports");
+  if (n != null && n.ntype == TOML_ARRAY) begin
+    $cast(ports, n);
+    foreach (ports.items[i])
+      $display("port[%0d] = %s", i, ports.items[i].to_string());
+  end
+
+  // iterate / dump just this subtree
+  foreach (db.members[k]) $display("%s = %s", k, db.members[k].to_string());
+  $display("%s", toml_json::encode(db));
+end
+
+// array of tables: index it, then treat the element like a table
+if (products != null && products.size() > 0) begin
+  $cast(p0, products.get(0));
+  $display("product 0 = %s", p0.get("name").to_string());
+end
+```
+
+`toml_value` exposes `sval`, `ival`, `fval`, `bval` and `dt`; check `ntype`
+(or call `type_name()`) before reading. The typed accessors (`get_string`,
+`get_longint`, ...) live only on `toml_doc` and always resolve from the root,
+so deep walks either keep full paths or use the node form above.
+`toml_json::encode()` also only takes a `toml_table`, but any subtree table
+works. Parsing itself always starts at the document root: there is no
+"parse into an existing node" entry point.
+
 ## Supported TOML features
 
 - Keys: bare, basic-quoted, literal-quoted, dotted
