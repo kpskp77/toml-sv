@@ -27,7 +27,7 @@ tests/
   tb_tomltest.sv     toml-test runner: parses one file or a batch list and
                      emits tagged JSON (single file) / INVALID (parse error)
   tb_api.sv          self-checking API testbench: accessors, datetime fields,
-                     dump(), error messages (59 checks)
+                     dump(), error messages (70 checks)
   api/               fixtures for the API testbench (example.toml + 5 invalid)
   toml-test/         git submodule: https://github.com/toml-lang/toml-test
 justfile             build/test recipes (just)
@@ -57,6 +57,9 @@ toml_array ports = doc.get_array("database.ports");
 foreach (ports.items[i]) $display("%s", ports.items[i].to_string());
 
 doc.dump();  // pretty-print the whole DOM
+
+// any node handed out above is itself a lookup root (see "Reading from a
+// subtree"): doc.get_table("database").get_int("connection_max", 0)
 ```
 
 `parse_string(string content)` is available for in-memory documents.
@@ -65,58 +68,45 @@ default. `doc.get(path)` returns the raw `toml_node` (null if absent).
 
 ### Reading from a subtree
 
-`get_table()` / `get_array()` hand back the live node, so a subtree can be
-taken once and navigated from there instead of repeating root-relative path
-strings. `toml_table::get(key)` takes a **single** key (no dots) and
-`toml_array::get(idx)` a single index; both return `toml_node`, so `$cast` to
-the concrete class to read its fields. Example against
-`tests/api/example.toml`:
+Every node is its own lookup root: `toml_node` — and therefore
+`toml_value`, `toml_array` and `toml_table` — carries the same typed
+accessors as `toml_doc`, resolved relative to that node instead of the
+document root. Take a handle once and navigate with relative paths; no
+`$cast` is needed for typed reads:
 
 ```systemverilog
-// take the nodes once, then navigate from them
-// (SV requires all declarations before the first statement in a block)
 toml_table db       = doc.get_table("database");   // null if absent
 toml_array products = doc.get_array("products");
-toml_node  n;
-toml_value v;
-toml_array ports;
-toml_table p0;
 
 if (db != null) begin
-  // scalar: check ntype, then cast to toml_value
-  n = db.get("connection_max");
-  if (n != null && n.ntype == TOML_INTEGER) begin
-    $cast(v, n);
-    $display("connection_max = %0d", v.ival);
-  end
+  int  max = db.get_int("connection_max", 1000);
+  int  p1  = db.get_int("ports.1", -1);            // array index via path
+  real cpu = db.get_table("temp_targets").get_real("cpu", 0.0);
 
-  // array: cast, then index via get() or items[]
-  n = db.get("ports");
-  if (n != null && n.ntype == TOML_ARRAY) begin
-    $cast(ports, n);
-    foreach (ports.items[i])
-      $display("port[%0d] = %s", i, ports.items[i].to_string());
-  end
-
-  // iterate / dump just this subtree
+  // raw single-segment access stays available, and lookup() walks paths
+  toml_node n = db.lookup("ports.0");              // null if absent
   foreach (db.members[k]) $display("%s = %s", k, db.members[k].to_string());
-  $display("%s", toml_json::encode(db));
+  $display("%s", toml_json::encode(db));           // any table, root or subtree
 end
 
-// array of tables: index it, then treat the element like a table
-if (products != null && products.size() > 0) begin
-  $cast(p0, products.get(0));
-  $display("product 0 = %s", p0.get("name").to_string());
-end
+// array of tables: get_table() with a numeric segment
+string name = products.get_table("0").get_string("name", "");
 ```
 
-`toml_value` exposes `sval`, `ival`, `fval`, `bval` and `dt`; check `ntype`
-(or call `type_name()`) before reading. The typed accessors (`get_string`,
-`get_longint`, ...) live only on `toml_doc` and always resolve from the root,
-so deep walks either keep full paths or use the node form above.
-`toml_json::encode()` also only takes a `toml_table`, but any subtree table
-works. Parsing itself always starts at the document root: there is no
-"parse into an existing node" entry point.
+Paths are dot-separated and a numeric segment indexes into an array; the
+lookup starts at the node the accessor is called on (`doc.` starts at the
+root). `toml_table::get(string key)` and `toml_array::get(int idx)` remain
+the raw single-segment accessors and return `toml_node` — use them when a
+key itself contains a dot (paths cannot address such keys) or when you want
+the node without a typed read. `toml_node` also provides `size()`,
+`type_name()`, `ntype`, `child(segment)` for one-step navigation, and the
+extractors `as_string` / `as_longint` / `as_real` / `as_bool` /
+`as_datetime` that the typed accessors are built on. `toml_value` exposes
+`sval`, `ival`, `fval`, `bval` and `dt`.
+
+`toml_json::encode()` takes any `toml_table`, root or subtree. Parsing
+itself always starts at the document root: there is no "parse into an
+existing node" entry point.
 
 ## Supported TOML features
 
@@ -153,7 +143,7 @@ just --list              # list recipes
 just tomltest               # official toml-lang/toml-test suite, 1.1.0 list
 just tomltest files-toml-1.0.0     # the older 1.0.0 conformance list
 just tomltest default_list 16      # (list, number of simulator jobs)
-just api                 # API testbench (ends with "TEST PASSED: 59 checks")
+just api                 # API testbench (ends with "TEST PASSED: 70 checks")
 just api tests/api/example.toml    # same, parsing a different document
 just parse tests/my.toml # print the tagged JSON of one document
 just check               # tomltest + api

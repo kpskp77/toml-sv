@@ -132,6 +132,43 @@ module tb_api;
     check_str(doc, "clients.hosts.0", "alpha");
     check_int(doc, "nested.arr.1.1", 4);
 
+    // --- subtree handles: every node carries the typed accessors ------------
+    begin
+      toml_table db;
+      toml_array ports;
+      toml_table tt;
+      toml_table datetimes;
+      toml_node  node;
+      db        = doc.get_table("database");
+      ports     = doc.get_array("database.ports");
+      datetimes = doc.get_table("datetimes");
+      check(db != null, "subtree: database handle");
+      check(db.get_int("connection_max", -1) == 5000,
+            "subtree: database.get_int(connection_max)");
+      check(db.get_int("ports.1", -1) == 8001,
+            "subtree: path continues through an array");
+      check(db.get_string("no.such.key", "dflt") == "dflt",
+            "subtree: missing path returns default");
+      tt = db.get_table("temp_targets");
+      check(tt != null && tt.get_real("cpu", 0.0) == 79.5,
+            "subtree: table from table, get_real");
+      check(ports != null && ports.get_int("2", -1) == 8002,
+            "subtree: array handle indexes by numeric path");
+      check(ports.get_string("0", "<MISS>") == "<MISS>",
+            "subtree: type mismatch returns default");
+      node = db.lookup("ports.0");
+      check(node != null && node.as_longint(-1) == 8000,
+            "subtree: lookup() + as_longint on a raw node");
+      check(doc.get_array("products").get_table("0").get_string("name", "") == "Hammer",
+            "subtree: get_table(\"0\") into an array of tables");
+      check(datetimes.get_datetime("ld1") != null &&
+            datetimes.get_datetime("ld1").year == 1979,
+            "subtree: get_datetime relative to a subtree");
+      node = db;
+      check(node.size() == db.size() && node.size() > 0,
+            "subtree: size() dispatches through a toml_node handle");
+    end
+
     // --- inline tables ------------------------------------------------------
     check_real(doc, "database.temp_targets.cpu", 79.5);
     check_real(doc, "database.temp_targets.case", 72.0);

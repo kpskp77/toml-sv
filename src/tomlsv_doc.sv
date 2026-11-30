@@ -4,6 +4,10 @@
 //   toml_doc doc = toml_doc::parse_file("cfg.toml");
 //   if (!doc.ok) ...
 //   int x = doc.get_int("database.connection_max", 1000);
+//
+// The accessors below are thin facades over toml_node (see tomlsv_dom.sv):
+// any node handed out by get_table()/get_array()/get() carries the same typed
+// getters and resolves paths relative to itself.
 // ---------------------------------------------------------------------------
 
 class toml_doc;
@@ -82,117 +86,49 @@ class toml_doc;
   endfunction
 
   // -------------------------------------------------------------------------
-  // lookup
+  // lookup : thin facade over toml_node; every node offers the same accessors
+  // relative to itself (see tomlsv_dom.sv), so these simply start at root
   // -------------------------------------------------------------------------
   static function void split_path(string path, ref string parts[$]);
-    string cur = "";
-    parts.delete();
-    for (int i = 0; i < path.len(); i++) begin
-      if (path.getc(i) == CH_DOT) begin
-        parts.push_back(cur);
-        cur = "";
-      end else begin
-        cur = {cur, ch(path.getc(i))};
-      end
-    end
-    parts.push_back(cur);
+    split_key_path(path, parts);
   endfunction
 
   // dotted-path lookup; numeric segments index into arrays
   // e.g. get("servers.alpha.ip"), get("products.0.name")
   function toml_node get(string path);
-    string parts[$];
-    toml_node cur = root;
-    split_path(path, parts);
-    foreach (parts[i]) begin
-      if (cur == null) return null;
-      if (cur.ntype == TOML_TABLE) begin
-        toml_table t;
-        $cast(t, cur);
-        cur = t.get(parts[i]);
-      end else if (cur.ntype == TOML_ARRAY && is_all_digits(parts[i])) begin
-        toml_array a;
-        $cast(a, cur);
-        cur = a.get(to_int(parts[i]));
-      end else begin
-        return null;
-      end
-    end
-    return cur;
+    return root.lookup(path);
   endfunction
 
   function string get_string(string path, string dflt = "");
-    toml_node n = get(path);
-    if (n != null && n.ntype == TOML_STRING) begin
-      toml_value v;
-      $cast(v, n);
-      return v.sval;
-    end
-    return dflt;
+    return root.get_string(path, dflt);
   endfunction
 
   function longint get_longint(string path, longint dflt = 0);
-    toml_node n = get(path);
-    if (n != null && n.ntype == TOML_INTEGER) begin
-      toml_value v;
-      $cast(v, n);
-      return v.ival;
-    end
-    return dflt;
+    return root.get_longint(path, dflt);
   endfunction
 
   function int get_int(string path, int dflt = 0);
-    return int'(get_longint(path, dflt));
+    return root.get_int(path, dflt);
   endfunction
 
   function real get_real(string path, real dflt = 0.0);
-    toml_node n = get(path);
-    toml_value v;
-    if (n == null) return dflt;
-    $cast(v, n);
-    if (n.ntype == TOML_FLOAT)   return v.fval;
-    if (n.ntype == TOML_INTEGER) return v.ival;
-    return dflt;
+    return root.get_real(path, dflt);
   endfunction
 
   function bit get_bool(string path, bit dflt = 0);
-    toml_node n = get(path);
-    if (n != null && n.ntype == TOML_BOOLEAN) begin
-      toml_value v;
-      $cast(v, n);
-      return v.bval;
-    end
-    return dflt;
+    return root.get_bool(path, dflt);
   endfunction
 
   function toml_datetime get_datetime(string path);
-    toml_node n = get(path);
-    if (n != null && n.ntype == TOML_DATETIME) begin
-      toml_value v;
-      $cast(v, n);
-      return v.dt;
-    end
-    return null;
+    return root.get_datetime(path);
   endfunction
 
   function toml_array get_array(string path);
-    toml_node n = get(path);
-    toml_array a;
-    if (n != null && n.ntype == TOML_ARRAY) begin
-      $cast(a, n);
-      return a;
-    end
-    return null;
+    return root.get_array(path);
   endfunction
 
   function toml_table get_table(string path);
-    toml_node n = get(path);
-    toml_table t;
-    if (n != null && n.ntype == TOML_TABLE) begin
-      $cast(t, n);
-      return t;
-    end
-    return null;
+    return root.get_table(path);
   endfunction
 
   // -------------------------------------------------------------------------

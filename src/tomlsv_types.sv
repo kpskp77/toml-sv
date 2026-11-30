@@ -109,6 +109,21 @@ function automatic bit is_all_digits(string s);
   return is_digits_at(s, 0, s.len());
 endfunction
 
+// split a dotted lookup path into its segments ("a.b.0" -> {"a", "b", "0"})
+function automatic void split_key_path(string path, ref string parts[$]);
+  string cur = "";
+  parts.delete();
+  for (int i = 0; i < path.len(); i++) begin
+    if (path.getc(i) == CH_DOT) begin
+      parts.push_back(cur);
+      cur = "";
+    end else begin
+      cur = {cur, ch(path.getc(i))};
+    end
+  end
+  parts.push_back(cur);
+endfunction
+
 // strip CRLF -> LF so the lexer only deals with '\n'
 function automatic string normalize_newlines(string in);
   string out = "";
